@@ -1,8 +1,19 @@
 """urirun-flow CLI: validate, convert (Python<->YAML) and run urirun flows."""
 from __future__ import annotations
 import argparse, importlib, json, sys
+from importlib import metadata
 from pathlib import Path
 from . import Flow, FlowError
+
+
+def _package_version() -> str:
+    try:
+        return metadata.version("urirun-flow")
+    except metadata.PackageNotFoundError:
+        version_file = Path(__file__).resolve().parents[1] / "VERSION"
+        if version_file.is_file():
+            return version_file.read_text(encoding="utf-8").strip()
+        return "0.0.0+local"
 
 
 def _load_python_flow(target: str) -> Flow:
@@ -22,6 +33,12 @@ def _load_flow(target: str) -> tuple[Flow, Path]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="urirun-flow")
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {_package_version()}",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     v = sub.add_parser("validate", help="validate a flow YAML (DAG, deps, URIs)")
     v.add_argument("path")
